@@ -1,6 +1,7 @@
 package com.backend.inventory.models;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.Objects;
 
@@ -36,5 +37,24 @@ public record Promotion(
                 }
             }
         }
+    }
+    
+    public boolean isApplicableTo(Product product, Instant atTime) {
+        if (atTime.isBefore(validFrom) || atTime.isAfter(validUntil)) {
+            return false;
+        }
+        boolean matchesProduct = targetProductId != null && targetProductId.equals(product.id());
+        boolean matchesCategory = targetCategory != null && targetCategory.equals(product.category());
+        return matchesProduct || matchesCategory;
+    }
+    
+    public BigDecimal calculateDiscount(BigDecimal unitPrice) {
+        BigDecimal rawDiscount = switch (discountType) {
+            case NONE -> BigDecimal.ZERO;
+            case FIXED -> discountValue;
+            case PERCENTAGE -> unitPrice.multiply(discountValue).divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+        };
+
+        return rawDiscount.min(unitPrice);
     }
 }
